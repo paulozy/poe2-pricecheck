@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron';
+import type { HotkeyAction, Hotkeys } from '../shared/hotkey.ts';
 import type { HistoryEntry, Listing, PopupPayload, RadarStatus, SearchResult, SearchSpec } from '../shared/types.ts';
 
 const api = {
@@ -10,9 +11,10 @@ const api = {
   history: (): Promise<HistoryEntry[]> => ipcRenderer.invoke('history:list'),
   clearHistory: (): Promise<void> => ipcRenderer.invoke('history:clear'),
   setLeague: (league: string): Promise<void> => ipcRenderer.invoke('league:set', league),
-  getHotkey: (): Promise<string> => ipcRenderer.invoke('hotkey:get'),
+  getHotkeys: (): Promise<Hotkeys> => ipcRenderer.invoke('hotkey:get'),
   /** Returns why the hotkey was refused, or null when saved. */
-  setHotkey: (s: string): Promise<string | null> => ipcRenderer.invoke('hotkey:set', s),
+  setHotkey: (action: HotkeyAction, s: string): Promise<string | null> => ipcRenderer.invoke('hotkey:set', action, s),
+  resetHotkeys: (): Promise<void> => ipcRenderer.invoke('hotkey:reset'),
   openUrl: (url: string): Promise<void> => ipcRenderer.invoke('open-url', url),
   close: (): void => ipcRenderer.send('close'),
   onItemIcon: (cb: (p: { key: string; icon: string }) => void) => ipcRenderer.on('item-icon', (_e, p) => cb(p)),

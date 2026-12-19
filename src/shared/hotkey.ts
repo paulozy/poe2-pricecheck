@@ -1,6 +1,11 @@
 // Hotkey strings like "Alt+Mouse4", "Ctrl+D" or "F5": validation and labels, shared by main and the popup.
 
 export interface Mods { ctrl: boolean; alt: boolean; shift: boolean }
+/** The two things a hotkey can do: price check the hovered item, or start/stop the radar. */
+export type HotkeyAction = 'price' | 'radar';
+export type Hotkeys = Record<HotkeyAction, string>;
+export const DEFAULT_HOTKEYS: Hotkeys = { price: 'Alt+Mouse4', radar: 'Alt+Mouse5' };
+
 export interface Hotkey extends Mods { key: string }
 
 const KEY = /^(Mouse[345]|F([1-9]|1\d|2[0-4])|[A-Z]|\d|Numpad\d|Insert|Delete|Home|End|PageUp|PageDown)$/;

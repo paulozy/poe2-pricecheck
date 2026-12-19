@@ -64,11 +64,16 @@
 
     <section id="viewSettings" class="hidden">
       <div class="radar-card">
-        <div class="sc-label">Atalho do price check</div>
-        <div class="hotkey-row"><div id="hotkey" class="hotkey">—</div><button id="hotkeyChange" class="primary">Trocar</button></div>
+        <div class="sc-label">Price check do item</div>
+        <div class="hotkey-row"><div id="hotkey-price" class="hotkey">—</div><button id="change-price" class="primary">Trocar</button></div>
+      </div>
+      <div class="radar-card">
+        <div class="sc-label">Ligar / desligar o radar</div>
+        <div class="hotkey-row"><div id="hotkey-radar" class="hotkey">—</div><button id="change-radar" class="primary">Trocar</button></div>
       </div>
       <div id="hotkeyMsg" class="status"></div>
-      <div class="actions"><button id="hotkeyReset">Voltar pro padrão (Alt+Mouse4)</button></div>
+      <div class="actions"><button id="hotkeyReset">Voltar pro padrão</button></div>
+      <div class="hint">Os dois só funcionam com o PoE2 em foco.</div>
       <div class="hint">Vale botão do meio ou lateral do mouse (Mouse3, 4, 5), F1 a F12, ou letra e número com Ctrl ou Alt.
         A tecla também chega no jogo, então evite uma que já faça algo lá. O radar usa F6, F7, F9 e F12.</div>
     </section>

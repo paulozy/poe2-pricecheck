@@ -3,7 +3,7 @@ import { app } from 'electron';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { getJsonData } from './trade.ts';
-import { hotkeyProblem } from '../shared/hotkey.ts';
+import { DEFAULT_HOTKEYS, hotkeyProblem } from '../shared/hotkey.ts';
 import type { CurrencyInfo, HistoryEntry } from '../shared/types.ts';
 import type { StatEntry } from '../shared/spec.ts';
 
@@ -19,12 +19,16 @@ function writeJson(name: string, value: unknown): void {
   writeFileSync(join(dir(), name), JSON.stringify(value, null, 2));
 }
 
-export interface Config { league: string | null; hotkey: string; radarExe: string | null; radarAutoStart: boolean }
-export const DEFAULT_HOTKEY = 'Alt+Mouse4';
-export const config: Config = { league: null, hotkey: DEFAULT_HOTKEY, radarExe: null, radarAutoStart: false };
+export interface Config { league: string | null; hotkey: string; radarHotkey: string; radarExe: string | null; radarAutoStart: boolean }
+export const config: Config = { league: null, hotkey: DEFAULT_HOTKEYS.price, radarHotkey: DEFAULT_HOTKEYS.radar, radarExe: null, radarAutoStart: false };
 export function loadConfig(): void {
   Object.assign(config, readJson<Partial<Config>>('config.json', {}));
-  if (hotkeyProblem(config.hotkey)) config.hotkey = DEFAULT_HOTKEY;
+  if (hotkeyProblem(config.hotkey)) config.hotkey = DEFAULT_HOTKEYS.price;
+  if (hotkeyProblem(config.radarHotkey)) config.radarHotkey = DEFAULT_HOTKEYS.radar;
+  // The price check may already sit on the radar's default (saved before the radar had a hotkey).
+  if (config.radarHotkey === config.hotkey) {
+    config.radarHotkey = config.hotkey === DEFAULT_HOTKEYS.radar ? DEFAULT_HOTKEYS.price : DEFAULT_HOTKEYS.radar;
+  }
 }
 export function saveConfig(): void { writeJson('config.json', config); }
 

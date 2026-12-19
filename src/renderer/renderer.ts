@@ -1,5 +1,5 @@
 // Popup UI: shows the item's stat filters, runs the search, lists results and the history.
-import { formatHotkey, hotkeyProblem, keyFromCode, keyFromMouse } from '../shared/hotkey.ts';
+import { formatHotkey, hotkeyProblem, keyFromCode, keyFromMouse, type HotkeyAction } from '../shared/hotkey.ts';
 import type { PcApi } from '../main/preload.ts';
 import type { CurrencyInfo, HistoryEntry, Listing, ParsedItem, PopupPayload, QuickPrice, RadarStatus, SearchResult, SearchSpec } from '../shared/types.ts';
 
@@ -24,9 +24,11 @@ $('close').onclick = () => pc.close();
 $('tabCheck').onclick = () => setTab('check');
 $('tabHistory').onclick = () => { setTab('history'); void renderHistory(); };
 $('tabRadar').onclick = () => { setTab('radar'); void pc.radar.status().then(renderRadar); };
-$('tabSettings').onclick = () => { setTab('settings'); void renderHotkey(); };
-$('hotkeyChange').onclick = () => { if (capturing) stopCapture(); else startCapture(); };
-$('hotkeyReset').onclick = () => void saveHotkey('Alt+Mouse4');
+$('tabSettings').onclick = () => { setTab('settings'); void renderHotkeys(); };
+for (const a of ['price', 'radar'] as const) {
+  $(`change-${a}`).onclick = () => { if (capturing === a) stopCapture(); else startCapture(a); };
+}
+$('hotkeyReset').onclick = () => void resetHotkeys();
 $('radarStart').onclick = () => radarBusy('Iniciando… confirme a permissão do Windows.', pc.radar.start());
 $('radarStop').onclick = () => radarBusy('Parando…', pc.radar.stop());
 $('radarPanel').onclick = () => void pc.radar.panel();
@@ -52,7 +54,7 @@ async function onPayload(p: PopupPayload): Promise<void> {
   if (p.kind === 'history' || p.kind === 'radar' || p.kind === 'settings') {
     if (!item) { header('PoE2 Price Check', '', ''); setIcon(undefined); }
     setTab(p.kind);
-    if (p.kind === 'settings') return renderHotkey();
+    if (p.kind === 'settings') return renderHotkeys();
     return p.kind === 'history' ? renderHistory() : renderRadar(await pc.radar.status());
   }
   setTab('check');
@@ -253,10 +255,11 @@ function header(name: string, base: string, rarity: string): void {
 }
 
 // ── hotkey capture ──
-let capturing = false;
+let capturing: HotkeyAction | null = null;
 
-async function renderHotkey(): Promise<void> {
-  $('hotkey').textContent = await pc.getHotkey();
+async function renderHotkeys(): Promise<void> {
+  const keys = await pc.getHotkeys();
+  for (const a of ['price', 'radar'] as const) if (capturing !== a) $(`hotkey-${a}`).textContent = keys[a];
 }
 
 function hotkeyMsg(msg: string, error = false): void {
@@ -264,36 +267,39 @@ function hotkeyMsg(msg: string, error = false): void {
   $('hotkeyMsg').classList.toggle('error', error);
 }
 
-function startCapture(): void {
-  capturing = true;
-  $('hotkey').textContent = 'Aperte o atalho…';
-  $('hotkey').classList.add('capturing');
-  $('hotkeyChange').textContent = 'Cancelar';
-  $('hotkeyChange').blur();
+function startCapture(action: HotkeyAction): void {
+  stopCapture();
+  capturing = action;
+  $(`hotkey-${action}`).textContent = 'Aperte o atalho…';
+  $(`hotkey-${action}`).classList.add('capturing');
+  $(`change-${action}`).textContent = 'Cancelar';
+  $(`change-${action}`).blur();
   hotkeyMsg('Segure Ctrl, Alt ou Shift se quiser e aperte a tecla ou o botão do mouse. Esc cancela.');
 }
 
 function stopCapture(): void {
   if (!capturing) return;
-  capturing = false;
-  $('hotkey').classList.remove('capturing');
-  $('hotkeyChange').textContent = 'Trocar';
+  $(`hotkey-${capturing}`).classList.remove('capturing');
+  $(`change-${capturing}`).textContent = 'Trocar';
+  capturing = null;
   hotkeyMsg('');
-  void renderHotkey();
+  void renderHotkeys();
 }
 
-function captured(key: string, e: KeyboardEvent | MouseEvent): void {
+async function captured(key: string, e: KeyboardEvent | MouseEvent): Promise<void> {
+  const action = capturing!;
   const s = formatHotkey({ key, ctrl: e.ctrlKey, alt: e.altKey, shift: e.shiftKey });
-  const problem = hotkeyProblem(s);
+  const problem = hotkeyProblem(s) ?? await pc.setHotkey(action, s);
   if (problem) return hotkeyMsg(problem, true);   // keep listening for another one
-  void saveHotkey(s);
+  stopCapture();
+  hotkeyMsg(action === 'price' ? `Salvo. Agora é ${s} com o mouse em cima do item.` : `Salvo. Agora ${s} liga e desliga o radar.`);
 }
 
-async function saveHotkey(s: string): Promise<void> {
-  const problem = await pc.setHotkey(s);
+async function resetHotkeys(): Promise<void> {
   stopCapture();
-  await renderHotkey();
-  hotkeyMsg(problem ?? `Salvo. Agora é ${s} com o mouse em cima do item.`, !!problem);
+  await pc.resetHotkeys();
+  await renderHotkeys();
+  hotkeyMsg('Atalhos padrão de volta.');
 }
 
 // Capture phase, so the key being chosen never reaches the rest of the popup.
@@ -303,13 +309,13 @@ document.addEventListener('keydown', e => {
   e.stopImmediatePropagation();
   if (e.key === 'Escape') return stopCapture();
   if (e.repeat || /^(Control|Alt|Shift|Meta|OS)/.test(e.code)) return;
-  captured(keyFromCode(e.code), e);
+  void captured(keyFromCode(e.code), e);
 }, true);
 document.addEventListener('mousedown', e => {
   const key = keyFromMouse(e.button);
   if (!capturing || !key) return;
   e.preventDefault();
-  captured(key, e);
+  void captured(key, e);
 }, true);
 // Side buttons mean back/forward to the browser engine.
 document.addEventListener('mouseup', e => { if (e.button === 3 || e.button === 4) e.preventDefault(); }, true);

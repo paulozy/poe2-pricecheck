@@ -5,11 +5,11 @@ import { parseItem } from '../shared/parser.ts';
 import { StatIndex, buildSpec } from '../shared/spec.ts';
 import type { PopupPayload, RadarStatus, SearchSpec } from '../shared/types.ts';
 import { Ninja } from './ninja.ts';
-import { hotkeyProblem, isMouse, parseHotkey, type Hotkey } from '../shared/hotkey.ts';
+import { DEFAULT_HOTKEYS, hotkeyProblem, isMouse, parseHotkey, type Hotkey, type HotkeyAction, type Hotkeys } from '../shared/hotkey.ts';
 import { addHistory, clearHistory, config, defaultLeague, getHistory, getIcon, iconKey, loadConfig, loadHistory,
   currencyIsFresh, loadCurrency, loadTradeData, rememberIcons, saveConfig, type TradeData } from './store.ts';
 import { uIOhook, UiohookKey } from 'uiohook-napi';
-import { copyHoveredItem, foregroundTitle } from './system.ts';
+import { copyHoveredItem, foregroundTitle, isGameFocused } from './system.ts';
 import { buildQuery } from '../shared/spec.ts';
 import { fetchListings, hasHeadroom, lookupIcon, search } from './trade.ts';
 import { RADAR_PANEL_URL, radarStatus, setAutoStart, setRadarExe, startRadar, stopRadar, watchRadar } from './radar.ts';
@@ -69,35 +69,50 @@ const MOUSE_BUTTONS: Record<string, number> = { Mouse3: 3, Mouse4: 4, Mouse5: 5 
 
 /**
  * One passive hook for mouse and keyboard hotkeys: it only listens, so the key keeps working in every other
- * program (and still reaches the game). Reads config.hotkey on each event, so changes apply right away.
+ * program (and still reaches the game). Reads the config on each event, so changes apply right away.
  */
 function startHotkeyHook(): void {
   const held = new Set<number>();   // ignore keyboard auto-repeat
   const modsMatch = (h: Hotkey, e: { altKey: boolean; ctrlKey: boolean; shiftKey: boolean }) =>
     e.altKey === h.alt && e.ctrlKey === h.ctrl && e.shiftKey === h.shift;
-  uIOhook.on('mousedown', e => {
-    const h = parseHotkey(config.hotkey);
-    if (h && isMouse(h.key) && e.button === MOUSE_BUTTONS[h.key] && modsMatch(h, e)) void onHotkey();
-  });
+  const fire = (e: { altKey: boolean; ctrlKey: boolean; shiftKey: boolean }, keyMatches: (key: string) => boolean) => {
+    const pressed = (s: string) => { const h = parseHotkey(s); return !!h && keyMatches(h.key) && modsMatch(h, e); };
+    if (pressed(config.hotkey)) void onHotkey();
+    else if (pressed(config.radarHotkey)) void toggleRadar();
+  };
+  uIOhook.on('mousedown', e => fire(e, key => isMouse(key) && e.button === MOUSE_BUTTONS[key]));
   uIOhook.on('keydown', e => {
     if (held.has(e.keycode)) return;
     held.add(e.keycode);
-    const h = parseHotkey(config.hotkey);
-    if (h && !isMouse(h.key) && e.keycode === (UiohookKey as Record<string, number>)[h.key] && modsMatch(h, e)) void onHotkey();
+    fire(e, key => !isMouse(key) && e.keycode === (UiohookKey as Record<string, number>)[key]);
   });
   uIOhook.on('keyup', e => held.delete(e.keycode));
   uIOhook.start();
 }
 
-function setHotkey(s: string): string | null {
-  const problem = hotkeyProblem(s);
+function setHotkey(action: HotkeyAction, s: string): string | null {
+  const other = action === 'price' ? config.radarHotkey : config.hotkey;
+  const problem = hotkeyProblem(s) ?? (s === other ? `${s} já é o atalho ${action === 'price' ? 'do radar' : 'do price check'}.` : null);
   if (problem) return problem;
-  config.hotkey = s;
+  if (action === 'price') config.hotkey = s; else config.radarHotkey = s;
   saveConfig();
-  tray?.setToolTip(`PoE2 Price Check (${s})`);
+  tray?.setToolTip(`PoE2 Price Check (${config.hotkey})`);
   rebuildTrayMenu();
-  console.log(`[config] atalho: ${s}`);
+  console.log(`[config] atalho (${action}): ${s}`);
   return null;
+}
+
+let radarToggling = false;
+/** Radar hotkey: stops it if running, else starts it. Only in the game, like the price check. */
+async function toggleRadar(): Promise<void> {
+  if (radarToggling || !isGameFocused()) return;
+  radarToggling = true;   // starting waits on the Windows permission prompt
+  try {
+    const { running } = await radarStatus();
+    console.log(`[${config.radarHotkey}] ${running ? 'parando' : 'iniciando'} o radar`);
+    const s = await radarAction(running ? stopRadar : startRadar);
+    if (s.message) tray?.displayBalloon({ title: 'Radar', content: s.message, iconType: 'warning' });
+  } finally { radarToggling = false; }
 }
 
 let busy = false;
@@ -184,7 +199,7 @@ function rebuildTrayMenu(): void {
     { label: 'Painel do radar', click: openRadarPanel, enabled: !!radar?.running },
     { label: 'Iniciar radar junto com o PoE2', type: 'checkbox', checked: config.radarAutoStart,
       click: item => { setAutoStart(item.checked); void refreshRadar(); } },
-    { label: `Atalho: ${config.hotkey}…`, click: () => show({ kind: 'settings' }) },
+    { label: `Atalhos: ${config.hotkey} · radar ${config.radarHotkey}…`, click: () => show({ kind: 'settings' }) },
     { label: 'Configurar radar…', click: () => show({ kind: 'radar' }) },
     { type: 'separator' },
     { label: `Liga: ${league()}`, submenu: leagues.map(l => ({
@@ -264,8 +279,12 @@ async function fillItemIcon(spec: SearchSpec): Promise<void> {
 ipcMain.handle('history:list', () => getHistory());
 ipcMain.handle('history:clear', () => clearHistory());
 ipcMain.handle('league:set', (_e, l: string) => setLeague(l));
-ipcMain.handle('hotkey:get', () => config.hotkey);
-ipcMain.handle('hotkey:set', (_e, s: string) => setHotkey(s));
+ipcMain.handle('hotkey:get', (): Hotkeys => ({ price: config.hotkey, radar: config.radarHotkey }));
+ipcMain.handle('hotkey:set', (_e, action: HotkeyAction, s: string) => setHotkey(action, s));
+ipcMain.handle('hotkey:reset', () => {
+  config.radarHotkey = DEFAULT_HOTKEYS.radar;
+  setHotkey('price', DEFAULT_HOTKEYS.price);
+});
 ipcMain.handle('open-url', (_e, url: string) => {
   if (/^https:\/\/(www\.pathofexile\.com|poe\.ninja)\//.test(url)) return shell.openExternal(url);
 });

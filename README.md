@@ -14,7 +14,7 @@ O app não é assinado, então o Windows pode mostrar "O Windows protegeu o comp
 ## Usar
 
 O app não abre janela: fica na bandeja, perto do relógio (quadradinho dourado). No jogo, passe o mouse em cima de um item e aperte **Alt+Mouse4** (botão lateral do mouse).
-Pra trocar o atalho: engrenagem do popup, ou **Atalho** no menu da bandeja.
+Pra trocar os atalhos: engrenagem do popup, ou **Atalhos** no menu da bandeja.
 
 - **Raros/mágicos:** busca no trade oficial pelos atributos. Marque/desmarque atributos, ajuste os mínimos e clique em **Buscar**.
 - **Uniques:** busca pelo nome.
@@ -35,6 +35,7 @@ Pra trocar o atalho: engrenagem do popup, ou **Atalho** no menu da bandeja.
 
 A aba **Radar** inicia e para o [POE2Radar](https://github.com/Sikaka/POE2Radar), um programa separado que **não vem junto**. Sem ele o price check funciona normalmente.
 
+- **Alt+Mouse5** com o jogo em foco liga e desliga o radar (dá pra trocar na engrenagem).
 - Escolha o `POE2Radar.Overlay.exe` na aba Radar. Ele roda como administrador, então o Windows pede permissão toda vez.
 - O botão **Parar radar** depende de um comando que a versão oficial não tem; nela, feche com F9.
 - O POE2Radar lê a memória do jogo, o que pode violar os termos do PoE2. Use por sua conta e risco.

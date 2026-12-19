@@ -1,6 +1,6 @@
 {
   "name": "poe2-pricecheck",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Price checker overlay for Path of Exile 2",
   "type": "module",
