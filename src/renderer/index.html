@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' https://web.poecdn.com https://www.pathofexile.com">
+  <title>PoE2 Price Check</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="panel">
+    <header>
+      <img id="itemIcon" class="item-icon hidden" alt="">
+      <div class="title">
+        <div id="name" class="name">—</div>
+        <div id="base" class="base"></div>
+      </div>
+      <nav>
+        <button id="tabCheck" class="tab active">Preço</button>
+        <button id="tabHistory" class="tab">Histórico</button>
+        <button id="tabRadar" class="tab">Radar</button>
+        <button id="tabSettings" class="tab icon" title="Ajustes">⚙</button>
+        <button id="close" class="icon" title="Fechar (Esc)">✕</button>
+      </nav>
+    </header>
+
+    <section id="viewCheck">
+      <div id="quick" class="quick hidden"></div>
+      <div class="opts">
+        <label><select id="league"></select></label>
+        <label id="optType" class="hidden"><input type="checkbox" id="useType"> base exata</label>
+        <label id="optIlvl" class="hidden">ilvl ≥ <input type="number" id="ilvl" class="num"></label>
+        <label>corrompido
+          <select id="corrupted"><option value="">tanto faz</option><option value="true">sim</option><option value="false">não</option></select>
+        </label>
+      </div>
+      <div id="stats" class="stats"></div>
+      <div class="actions">
+        <button id="search" class="primary">Buscar</button>
+        <button id="openTrade" class="hidden">Abrir no trade ↗</button>
+      </div>
+      <div id="status" class="status"></div>
+      <div id="results" class="results"></div>
+    </section>
+
+    <section id="viewRadar" class="hidden">
+      <div class="radar-card">
+        <div class="rstate"><span id="radarDot" class="dot"></span><span id="radarState">—</span></div>
+        <div id="radarSub" class="sub"></div>
+      </div>
+      <div class="actions">
+        <button id="radarStart" class="primary">Iniciar radar</button>
+        <button id="radarStop" class="hidden">Parar radar</button>
+        <button id="radarPanel">Abrir painel ↗</button>
+      </div>
+      <div id="radarMsg" class="status"></div>
+      <label class="check"><input type="checkbox" id="radarAuto"> Iniciar o radar sozinho quando o PoE2 abrir</label>
+      <div class="radar-exe">
+        <div class="sc-label">Executável do radar</div>
+        <div class="exe-row"><div id="radarExe" class="path">—</div><button id="radarPick">Trocar…</button></div>
+      </div>
+      <div class="hint">O radar roda como administrador, então o Windows pede permissão toda vez que ele inicia.
+        No jogo: F12 abre o painel do radar, F9 fecha o radar.</div>
+    </section>
+
+    <section id="viewSettings" class="hidden">
+      <div class="radar-card">
+        <div class="sc-label">Atalho do price check</div>
+        <div class="hotkey-row"><div id="hotkey" class="hotkey">—</div><button id="hotkeyChange" class="primary">Trocar</button></div>
+      </div>
+      <div id="hotkeyMsg" class="status"></div>
+      <div class="actions"><button id="hotkeyReset">Voltar pro padrão (Alt+Mouse4)</button></div>
+      <div class="hint">Vale botão do meio ou lateral do mouse (Mouse3, 4, 5), F1 a F12, ou letra e número com Ctrl ou Alt.
+        A tecla também chega no jogo, então evite uma que já faça algo lá. O radar usa F6, F7, F9 e F12.</div>
+    </section>
+
+    <section id="viewHistory" class="hidden">
+      <div id="historyList" class="history"></div>
+      <div class="actions"><button id="clearHistory">Limpar histórico</button></div>
+    </section>
+  </div>
+  <script src="renderer.js"></script>
+</body>
+</html>

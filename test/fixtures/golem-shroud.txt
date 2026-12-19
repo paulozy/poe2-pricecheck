@@ -1,0 +1,33 @@
+Item Class: Body Armours
+Rarity: Rare
+Golem Shroud
+Feathered Raiment
+--------
+Quality: +20% (augmented)
+Energy Shield: 434 (augmented)
+--------
+Requires: Level 80, 121 Int
+--------
+Sockets: S S 
+--------
+Item Level: 80
+--------
++26% to Chaos Resistance (rune)
+--------
+{ Implicit Modifier — Life, Mana }
+9(5-10)% of Damage is taken from Mana before Life
+--------
+{ Prefix Modifier "Fearless" (Tier: 5) — Energy Shield }
+66(56-67)% increased Energy Shield
+{ Prefix Modifier "Archon's" (Tier: 2) — Energy Shield }
++25(21-25) to maximum Energy Shield
+37(33-38)% increased Energy Shield
+{ Desecrated Prefix Modifier "Lady's" (Tier: 8) }
++32(30-33) to Spirit
+{ Suffix Modifier "of the Volcano" (Tier: 3) — Elemental, Fire, Resistance }
++34(31-35)% to Fire Resistance
+{ Suffix Modifier "of the Polar Bear" (Tier: 3) — Elemental, Cold, Resistance }
++35(31-35)% to Cold Resistance
+{ Suffix Modifier "of the Student" (Tier: 7) — Attribute }
++11(9-12) to Intelligence
+

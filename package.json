@@ -1,0 +1,62 @@
+{
+  "name": "poe2-pricecheck",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Price checker overlay for Path of Exile 2",
+  "type": "module",
+  "main": "dist/main.cjs",
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "node build.mjs && electron .",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test \"test/*.test.ts\"",
+    "dist": "node build.mjs && electron-builder --win --x64 --publish never"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "electron": "^45.8.1",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2"
+  },
+  "dependencies": {
+    "koffi": "^3.5.1",
+    "uiohook-napi": "^1.5.5"
+  },
+  "author": "paulozy",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/paulozy/poe2-pricecheck.git"
+  },
+  "build": {
+    "appId": "io.github.paulozy.poe2-pricecheck",
+    "productName": "PoE2 Price Check",
+    "npmRebuild": false,
+    "electronLanguages": [
+      "en-US",
+      "pt-BR"
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "!dist/**/*.map",
+      "package.json"
+    ],
+    "win": {
+      "icon": "icon.ico",
+      "target": [
+        "nsis",
+        "zip"
+      ]
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "artifactName": "PoE2-Price-Check-Setup-${version}.${ext}"
+    },
+    "artifactName": "PoE2-Price-Check-${version}-portable.${ext}"
+  }
+}
